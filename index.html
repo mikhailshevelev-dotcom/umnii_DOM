@@ -59,9 +59,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <section class="card"><h2><span class="n">2</span>Участник долевого строительства</h2>
 <label for="fio" style="margin-top:0">ФИО клиента</label><input id="fio" placeholder="Петрова Наталья Михайловна" autocomplete="off">
 <div class="hint">Пишите в том виде, в каком ФИО должно стоять в письме. Если участников несколько — через запятую.</div></section>
-<section class="card"><h2><span class="n">3</span>Вариант умного дома</h2><div class="pk" id="pk"></div>
-<details><summary>Дополнительно: ДДУ, дата письма, город</summary>
-<div class="row"><div><label for="dn">№ ДДУ</label><input id="dn" placeholder="728"></div><div><label for="dd">Дата ДДУ</label><input id="dd" type="date"></div></div>
+<section class="card"><h2><span class="n">3</span>Вариант умного дома</h2><div class="pk" id="pk"></div></section>
+<section class="card"><h2><span class="n">4</span>Договор долевого участия (ДДУ)</h2>
+<div class="row"><div><label for="dn">№ ДДУ</label><input id="dn" placeholder="728" inputmode="text" autocomplete="off"></div><div><label for="dd">Дата ДДУ</label><input id="dd" type="date"></div></div>
+<details><summary>Дополнительно: дата письма, город</summary>
 <div class="row"><div><label for="ld">Дата письма</label><input id="ld" type="date"></div><div><label for="ct">Город</label><input id="ct"></div></div></details></section>
 <section class="card"><h2>Предпросмотр</h2><div id="pvw"><div class="paper" id="pp"></div></div></section>
 </main>
@@ -92,15 +93,15 @@ function model(){const o=org()||{name:'…',inn:'…',kpp:'…',ogrn:'…',addr:
  {x:o.ao?'Акционерное общество':'Общество с ограниченной ответственностью',b:1,sz:9,al:'r',bf:1700},
  {x:'Специализированный застройщик '+nm,b:1,sz:9,al:'r'},
  {x:'ИНН '+o.inn+' КПП '+o.kpp+' ОГРН '+o.ogrn,sz:8,al:'r',bf:300},{x:o.addr,sz:8,al:'r'},
- {t:'cd',l:'г. '+($('ct').value.trim()||o.city||''),r:date,b:1,bf:1900},
+ {t:'cd',l:'г. '+($('ct').value.trim()||o.city||''),r:date,b:1,bf:1500},
  {x:'Гарантийное письмо',b:1,al:'c',bf:500},
- {x:'Между '+(o.ao?'Акционерным обществом':'Обществом с ограниченной ответственностью')+' Специализированный застройщик '+nm+' (далее- Застройщик) и '+fio+' (далее- Участник долевого строительства) заключен договор участия в долевом строительстве № '+($('dn').value.trim()||'___')+' от '+($('dd').value?fmt($('dd').value)+' г.':'______ г.')+'.',ind:720,bf:1000},
+ {x:'Между '+(o.ao?'Акционерным обществом':'Обществом с ограниченной ответственностью')+' Специализированный застройщик '+nm+' (далее- Застройщик) и '+fio+' (далее- Участник долевого строительства) заключен договор участия в долевом строительстве № '+($('dn').value.trim()||'___')+' от '+($('dd').value?fmt($('dd').value)+' г.':'______ г.'),ind:720,bf:800},
  {x:'Застройщик обязуется передать Участнику долевого строительства следующий пакет оборудования:',ind:720},
  {x:'Пакет "'+p.n+'"\u00a0для всех типов квартир:',b:1,al:'j'},{x:'\u00a0'},
  {x:'Оборудование, обеспечивающее автоматизированное управление иным оборудованием в Объекте долевого строительства («умный дом»):',al:'j'}];
  it.forEach((t,i)=>B.push({x:'- '+t+(i==it.length-1?'.':';'),al:'j'}));
  B.push({x:'Вышеперечисленное оборудование передается Участнику долевого строительства одновременно с подписанием акта приема передачи ключей и устанавливается силами Участника долевого строительства.',ind:720,al:'j'});
- B.push({t:'cd',l:'Представитель '+ab+' СЗ '+nm,r:ini,bf:1700});
+ B.push({t:'cd',l:'Представитель '+ab+' СЗ '+nm,r:ini,bf:1000});
  const sd=$('sd').value,sr=$('sr').value.trim();
  B.push({x:'по доверенности'+(sr?' № '+sr:'')+' от '+fmt(sd)+' г.'});return B}
 function render(){const B=model(),pp=$('pp');pp.innerHTML='<img src="data:image/png;base64,'+D.logo+'" alt="">';
@@ -139,9 +140,10 @@ async function mkdocx(){const z=await JSZip.loadAsync(D.docx,{base64:true});cons
  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'})}
 const fname=ext=>'ГП Умный дом '+pk().n+' – '+$('fio').value.trim().split(/[\s,]+/)[0]+'.'+ext;
 async function save(kind){const m=$('msg');m.className='';
- try{const dl=await claude.use('downloads');if(!dl){m.textContent='Скачивание недоступно в этом окне — откройте страницу в браузере.';return}
-  const data=kind=='pdf'?mkpdf():await mkdocx();await dl.save({filename:fname(kind=='pdf'?'pdf':'docx'),data});m.textContent='Готово: '+(kind=='pdf'?'PDF':'Word')+' сформирован'}
- catch(e){m.textContent=e&&e.code=='declined'?'Сохранение отменено':'Не удалось сформировать файл. Проверьте поля и повторите.'}}
+ try{const dl=(window.claude&&claude.use)?await claude.use('downloads'):null;
+  const data=kind=='pdf'?mkpdf():await mkdocx(),fn=fname(kind=='pdf'?'pdf':'docx');
+  if(dl)await dl.save({filename:fn,data});else{const bl=data instanceof Blob?data:new Blob([data],{type:'application/pdf'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}m.textContent='Готово: '+(kind=='pdf'?'PDF':'Word')+' сформирован'}
+ catch(e){console.error(e);m.className='warn';m.textContent=e&&e.code=='declined'?'Сохранение отменено':'Не удалось сформировать файл: '+(e&&e.message||e)}}
 $('bp').onclick=()=>save('pdf');$('bw').onclick=()=>save('docx');
 $('org').onchange=()=>{pickOrg();render()};
 ['fio','sf','sr','sd','dn','dd','ld','ct'].forEach(i=>$(i).oninput=render);
